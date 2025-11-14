@@ -768,7 +768,7 @@ SOFTWARE.
 
 **⭐ If you find this project useful, please consider giving it a star on GitHub! ⭐**
 
-Made with ❤️ by the DevOps Community
+Made for the DevOps Community
 
 </div>
 
