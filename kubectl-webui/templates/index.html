@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K8s Troubleshooting Tool</title>
+    <meta name="author" content="Shubham Pawar">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🔧 Kubernetes Troubleshooting Tool</h1>
+            <p class="subtitle">
+                Debug and diagnose Kubernetes issues
+                <a href="https://www.linkedin.com/in/pawarshubham" target="_blank" class="linkedin-link">
+                    <svg class="linkedin-icon" viewBox="0 0 24 24" width="16" height="16">
+                        <path fill="currentColor" d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.762 2.239 5 5 5h14c2.762 0 5-2.238 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                    </svg>
+                    @pawarshubham
+                </a>
+            </p>
+        </header>
+        
+        <div class="main-content">
+            <aside class="sidebar">
+                <h3>Quick Actions</h3>
+                {% for category_id, category in action_categories.items() %}
+                <div class="category-section">
+                    <div class="category-header" onclick="toggleCategory('{{ category_id }}')">
+                        <span>{{ category.name }}</span>
+                        <span class="toggle-icon">▼</span>
+                    </div>
+                    <div class="action-list" id="category-{{ category_id }}">
+                        {% for action_id, action in category.actions.items() %}
+                        <button 
+                            class="action-btn {% if action.warning %}warning{% endif %}" 
+                            data-action="{{ action_id }}"
+                            data-requires="{{ action.requires|join(',') }}"
+                            data-optional="{{ action.get('optional', [])|join(',') }}"
+                            data-labels='{{ action.get('labels', {})|tojson }}'
+                            title="{{ action.description }}"
+                            onclick="selectAction(this)">
+                            {{ action.name }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </aside>
+
+            <div class="content-area">
+                <div class="form-container">
+                    <h2 id="action-title">Select an Action</h2>
+                    <p id="action-description" class="action-description"></p>
+                    
+                    <form id="kubectlForm" onsubmit="executeCommand(event)">
+                        <input type="hidden" id="action" name="action">
+                        
+                        <div class="form-group">
+                            <label for="namespace">Namespace: <span class="required">*</span></label>
+                            <input type="text" id="namespace" name="namespace" value="default" required>
+                        </div>
+
+                        <div class="form-group" id="pod-name-group" style="display: none;">
+                            <label for="pod_name" id="pod-name-label">Pod Name: <span class="required">*</span></label>
+                            <input type="text" id="pod_name" name="pod_name">
+                        </div>
+
+                        <div class="form-group" id="container-name-group" style="display: none;">
+                            <label for="container_name">Container: <span class="optional">(optional)</span></label>
+                            <input type="text" id="container_name" name="container_name">
+                        </div>
+
+                        <div class="form-group" id="additional-param-group" style="display: none;">
+                            <label for="additional_param" id="additional-param-label">Parameter: <span class="required">*</span></label>
+                            <input type="text" id="additional_param" name="additional_param">
+                        </div>
+
+                        <button type="submit" class="btn-submit" id="submit-btn" disabled>Select an Action First</button>
+                    </form>
+                </div>
+
+                <div class="output-container">
+                    <div class="output-header">
+                        <h2>Output</h2>
+                        <button id="clear-output" class="btn-clear" style="display: none;" onclick="clearOutput()">Clear</button>
+                    </div>
+                    
+                    <div id="loading" class="loading" style="display: none;">
+                        <div class="spinner"></div>
+                        <p>Executing...</p>
+                    </div>
+                    
+                    <pre id="output" class="output"></pre>
+                    <pre id="error" class="error" style="display: none;"></pre>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p>
+                🔧 Engineered by 
+                <a href="https://www.linkedin.com/in/pawarshubham" target="_blank">Shubham Pawar</a>
+                | 
+                <a href="https://github.com/Pawar22697/kubectl-webui" target="_blank">GitHub</a>
+                |
+                <span class="version">v1.0.1</span>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        let currentAction = null;
+
+        function toggleCategory(categoryId) {
+            const actionList = document.getElementById(`category-${categoryId}`);
+            const header = actionList.previousElementSibling;
+            
+            actionList.classList.toggle('collapsed');
+            header.classList.toggle('collapsed');
+        }
+
+        function selectAction(btn) {
+            document.querySelectorAll('.action-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            const action = btn.dataset.action;
+            const requires = btn.dataset.requires ? btn.dataset.requires.split(',').filter(x => x) : [];
+            const optional = btn.dataset.optional ? btn.dataset.optional.split(',').filter(x => x) : [];
+            const labels = JSON.parse(btn.dataset.labels || '{}');
+            
+            currentAction = {
+                id: action,
+                name: btn.textContent.trim(),
+                description: btn.title,
+                requires: requires,
+                optional: optional,
+                labels: labels,
+                isWarning: btn.classList.contains('warning')
+            };
+            
+            updateForm();
+        }
+
+        function updateForm() {
+            if (!currentAction) return;
+            
+            document.getElementById('action-title').textContent = currentAction.name;
+            document.getElementById('action-description').textContent = currentAction.description;
+            document.getElementById('action').value = currentAction.id;
+            
+            document.getElementById('pod-name-group').style.display = 'none';
+            document.getElementById('container-name-group').style.display = 'none';
+            document.getElementById('additional-param-group').style.display = 'none';
+            
+            document.getElementById('pod_name').value = '';
+            document.getElementById('container_name').value = '';
+            document.getElementById('additional_param').value = '';
+            document.getElementById('pod_name').removeAttribute('required');
+            document.getElementById('additional_param').removeAttribute('required');
+            
+            if (currentAction.requires.includes('pod_name')) {
+                const label = currentAction.labels.pod_name || 'Pod Name';
+                document.getElementById('pod-name-label').innerHTML = `${label}: <span class="required">*</span>`;
+                document.getElementById('pod-name-group').style.display = 'block';
+                document.getElementById('pod_name').setAttribute('required', 'required');
+            }
+            
+            if (currentAction.requires.includes('additional_param')) {
+                const label = currentAction.labels.additional_param || 'Additional Parameter';
+                document.getElementById('additional-param-label').innerHTML = `${label}: <span class="required">*</span>`;
+                document.getElementById('additional-param-group').style.display = 'block';
+                document.getElementById('additional_param').setAttribute('required', 'required');
+            }
+            
+            if (currentAction.optional.includes('container_name')) {
+                document.getElementById('container-name-group').style.display = 'block';
+            }
+            
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = false;
+            submitBtn.textContent = currentAction.isWarning ? `⚠️ Execute ${currentAction.name}` : `Execute ${currentAction.name}`;
+            submitBtn.className = currentAction.isWarning ? 'btn-submit warning' : 'btn-submit';
+        }
+
+        async function executeCommand(e) {
+            e.preventDefault();
+            
+            if (!currentAction) {
+                alert('Please select an action first');
+                return;
+            }
+            
+            if (currentAction.isWarning && !confirm(`Execute "${currentAction.name}"?`)) {
+                return;
+            }
+            
+            const loading = document.getElementById('loading');
+            const outputEl = document.getElementById('output');
+            const errorEl = document.getElementById('error');
+            const clearBtn = document.getElementById('clear-output');
+            
+            outputEl.textContent = '';
+            errorEl.textContent = '';
+            errorEl.style.display = 'none';
+            loading.style.display = 'block';
+            clearBtn.style.display = 'none';
+            
+            const formData = {
+                action: document.getElementById('action').value,
+                namespace: document.getElementById('namespace').value,
+                pod_name: document.getElementById('pod_name').value,
+                container_name: document.getElementById('container_name').value,
+                additional_param: document.getElementById('additional_param').value
+            };
+            
+            try {
+                const response = await fetch('/execute', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                loading.style.display = 'none';
+                clearBtn.style.display = 'block';
+                
+                if (result.success) {
+                    outputEl.textContent = result.output;
+                    if (result.error) {
+                        errorEl.textContent = 'Warnings:\n' + result.error;
+                        errorEl.style.display = 'block';
+                    }
+                } else {
+                    errorEl.textContent = 'Error:\n' + (result.error || 'Unknown error');
+                    errorEl.style.display = 'block';
+                    if (result.output) {
+                        outputEl.textContent = result.output;
+                    }
+                }
+            } catch (error) {
+                loading.style.display = 'none';
+                errorEl.textContent = 'Error: ' + error.message;
+                errorEl.style.display = 'block';
+                clearBtn.style.display = 'block';
+            }
+        }
+
+        function clearOutput() {
+            document.getElementById('output').textContent = '';
+            document.getElementById('error').textContent = '';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('clear-output').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
