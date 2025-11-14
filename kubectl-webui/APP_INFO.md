@@ -737,68 +737,6 @@ docker run -d \
   -e FLASK_DEBUG=1 \
   kubectl-webui:latest
 ```
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-### Development Setup
-
-```bash
-# Clone repository
-git clone https://github.com/yourusername/kubectl-webui.git
-cd kubectl-webui
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run Flask in development mode
-export FLASK_APP=app.py
-export FLASK_ENV=development
-flask run
-```
-
-### Contribution Guidelines
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-### Code Style
-
-- Follow PEP 8 for Python code
-- Use meaningful variable and function names
-- Add comments for complex logic
-- Update documentation for new features
-
----
-
-## 📝 Changelog
-
-### Version 2.0.0 (Current)
-- ✨ Complete rewrite with troubleshooting focus
-- 🔍 Added smart log analysis
-- 📊 Resource usage monitoring
-- 🌐 Network diagnostics
-- ⚙️ Configuration validation
-- 🔄 Pod comparison tool
-- 🛠️ Quick fix actions
-
-### Version 1.0.0
-- 🎉 Initial release
-- Basic kubectl commands
-- Simple web UI
-
----
-
 ## 📄 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
@@ -826,40 +764,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
-
----
-
-## 🙏 Acknowledgments
-
-- Kubernetes community for excellent documentation
-- Flask and Python communities
-- All contributors and users of this tool
-
----
-
-## 📞 Support
-
-- **Issues**: [GitHub Issues](https://github.com/yourusername/kubectl-webui/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/yourusername/kubectl-webui/discussions)
-- **Documentation**: [Wiki](https://github.com/yourusername/kubectl-webui/wiki)
-
----
-
-## 🗺️ Roadmap
-
-- [ ] Multi-cluster support
-- [ ] Real-time pod logs streaming
-- [ ] Custom dashboard widgets
-- [ ] Alert integration (Slack, Teams, PagerDuty)
-- [ ] Saved troubleshooting workflows
-- [ ] Historical metrics and trends
-- [ ] Export diagnostic reports
-- [ ] Multi-user authentication
-- [ ] Role-based access control
-- [ ] Dark mode UI
-
----
-
 <div align="center">
 
 **⭐ If you find this project useful, please consider giving it a star on GitHub! ⭐**
